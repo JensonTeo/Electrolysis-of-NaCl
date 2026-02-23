@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Exploring Electrolysis using Sodium Chloride</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- KaTeX for rendering chemical formulas and equations inline -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0fdfa; touch-action: manipulation; }
+        canvas { touch-action: none; }
+        .control-btn { transition: all 0.2s; min-height: 44px; }
+        .control-btn:active:not(:disabled) { transform: scale(0.95); }
+        
+        /* Toggle Switch Styles */
+        .toggle-container { display: flex; border-radius: 9999px; overflow: hidden; border: 2px solid #cbd5e1; background-color: #f1f5f9; cursor: pointer; user-select: none; }
+        .toggle-btn { flex: 1; text-align: center; padding: 0.5rem 1rem; font-weight: bold; transition: background-color 0.3s, color 0.3s; }
+        .toggle-off.active { background-color: #ef4444; color: white; }
+        .toggle-off.inactive { background-color: transparent; color: #94a3b8; }
+        .toggle-on.active { background-color: #22c55e; color: white; }
+        .toggle-on.inactive { background-color: transparent; color: #94a3b8; }
+
+        input[type=range] {
+            -webkit-appearance: none; width: 100px; background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; height: 16px; width: 16px; border-radius: 50%;
+            background: #0d9488; cursor: pointer; margin-top: -6px; box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%; height: 4px; cursor: pointer; background: #99f6e4; border-radius: 2px;
+        }
+
+        /* Accurate Teardrop Flame Shape */
+        .flame-shape {
+            border-radius: 50% 0 50% 50%;
+            transform: rotate(-45deg);
+            box-shadow: -1px 1px 10px 2px rgba(245, 158, 11, 0.7);
+        }
+
+        /* Exploding Bubble for Pop Test */
+        .explosion-bg {
+            background: radial-gradient(circle, #fbbf24 0%, #ea580c 70%, transparent 100%);
+            clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-teal-700 text-white p-4 shadow-md z-10">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+            <div>
+                <h1 class="text-2xl font-bold">Exploring Electrolysis using Sodium Chloride</h1>
+                <p class="text-sm text-teal-100">Explaining the chemical change behind the observations</p>
+            </div>
+            <div class="flex flex-col items-start sm:items-end">
+                <label for="speed-slider" class="text-xs font-bold text-teal-100 mb-1 uppercase tracking-wider">Reaction Speed</label>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs">Slow</span>
+                    <input type="range" id="speed-slider" min="0.2" max="3" step="0.1" value="1">
+                    <span class="text-xs">Fast</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow flex flex-col lg:flex-row p-2 sm:p-4 max-w-7xl mx-auto w-full gap-4 relative">
+        
+        <!-- Left Column: Canvas & Visuals -->
+        <div class="flex-grow flex flex-col gap-4 lg:w-3/5 relative">
+            <div id="canvas-container" class="bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden relative flex-grow min-h-[450px]">
+                
+                <!-- Legend Box -->
+                <div class="absolute top-2 right-2 bg-white/90 backdrop-blur p-2 rounded-lg shadow border border-slate-200 text-xs flex flex-col gap-1 z-10 pointer-events-none">
+                    <div class="font-bold text-slate-700 mb-1 border-b pb-1">Legend</div>
+                    <div class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-[#800000] inline-block border border-[#4a0000]"></span> Na<sup>+</sup></div>
+                    <div class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-[#ca8a04] inline-block border border-[#a16207]"></span> Cl<sup>-</sup></div>
+                    <div class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-red-500 inline-block border border-red-700"></span> H<sup>+</sup></div>
+                    <div class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-purple-600 inline-block border border-purple-800"></span> OH<sup>-</sup></div>
+                    <div class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-sky-300 inline-block border border-sky-500"></span> H<sub>2</sub>O</div>
+                    <div class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-yellow-400 inline-block border border-yellow-600"></span> e<sup>-</sup></div>
+                </div>
+
+                <canvas id="simCanvas" class="w-full h-full block bg-slate-50"></canvas>
+                
+                <!-- Advanced Gas Test Overlays -->
+                
+                <!-- H2 Pop Test (Positioned Left of Cathode) -->
+                <div id="test-h2" class="absolute hidden transition-all duration-500 ease-out z-20 origin-bottom" style="opacity: 0;">
+                    <div class="relative flex flex-col items-center">
+                        <div class="w-1.5 h-24 bg-amber-700 rounded-full relative">
+                            <!-- Flame anchored to bottom of stick -->
+                            <div id="h2-flame" class="absolute -bottom-2 -left-2 w-5 h-5 bg-orange-500 flame-shape transition-opacity duration-300"></div>
+                        </div>
+                        <div id="h2-pop" class="absolute bottom-0 hidden transform translate-y-4">
+                            <div class="explosion-bg w-20 h-20 flex items-center justify-center relative">
+                                <span class="text-yellow-400 font-black text-2xl drop-shadow-md rotate-[30deg]">POP!</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- O2 Glowing Splint Test (Positioned Right of Anode) -->
+                <div id="test-o2" class="absolute hidden transition-all duration-500 ease-out z-20 origin-bottom" style="opacity: 0;">
+                    <div class="relative flex flex-col items-center">
+                        <div class="w-1.5 h-24 bg-amber-800 rounded-full relative">
+                            <div id="o2-ember" class="absolute -bottom-1 -left-0.5 w-2.5 h-2.5 bg-red-800 rounded-full transition-colors duration-1000"></div>
+                            <div id="o2-flame" class="absolute -bottom-2 -left-2 w-5 h-5 bg-yellow-400 flame-shape opacity-0 scale-50 transition-all duration-700" style="box-shadow: -1px 1px 12px 3px rgba(250, 204, 21, 0.8);"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cl2 Litmus Test (Positioned Right of Anode) -->
+                <div id="test-cl2" class="absolute hidden transition-all duration-1000 ease-out z-20 origin-bottom" style="opacity: 0;">
+                    <div class="w-5 h-20 bg-blue-300 shadow-sm relative overflow-hidden flex flex-col justify-end border border-blue-400">
+                        <div id="cl2-moist" class="w-full h-1/3 bg-blue-600 transition-colors duration-[2000ms]"></div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Right Column: Controls & Information -->
+        <div class="flex flex-col gap-4 lg:w-2/5">
+            
+            <!-- Control Panel -->
+            <div class="bg-white p-4 sm:p-5 rounded-xl shadow-lg border-t-4 border-teal-500 relative">
+                <div class="flex justify-between items-center border-b pb-2 mb-4">
+                    <h2 class="text-xl font-bold text-slate-800">Control Panel</h2>
+                    <button id="btn-reset" class="control-btn bg-slate-200 hover:bg-slate-300 text-slate-800 border border-slate-400 px-3 py-1 rounded-lg font-medium shadow-sm flex items-center justify-center text-sm">
+                        🔄 Reset Experiment
+                    </button>
+                </div>
+                
+                <!-- Top Row: Scenario & Power -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5 items-end">
+                    <!-- Column 1 -->
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">1. Choose Electrolyte Scenario:</label>
+                        <select id="scenario-select" class="w-full p-2 border border-slate-300 rounded-lg bg-slate-50 focus:outline-none focus:ring-2 focus:ring-teal-500 cursor-pointer text-sm h-10">
+                            <option value="solid">Solid NaCl</option>
+                            <option value="dilute">Dilute NaCl(aq)</option>
+                            <option value="conc">Concentrated NaCl(aq)</option>
+                        </select>
+                    </div>
+
+                    <!-- Column 2 -->
+                    <div>
+                        <label class="block text-sm font-semibold text-slate-700 mb-2">2. Power Source: battery</label>
+                        <div id="power-toggle" class="toggle-container h-10 text-sm">
+                            <div id="toggle-off" class="toggle-btn toggle-off active">OFF</div>
+                            <div id="toggle-on" class="toggle-btn toggle-on inactive">ON</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bottom Row: Tools -->
+                <div>
+                    <label class="block text-sm font-semibold text-slate-700 mb-2">3. Test for Gas & pH:</label>
+                    <div class="flex flex-row gap-2 w-full">
+                        <button id="btn-test-anode" class="control-btn flex-1 bg-orange-100 hover:bg-orange-200 text-orange-800 border border-orange-300 p-2 rounded-lg font-medium shadow-sm flex items-center justify-center text-[10px] sm:text-xs text-center leading-tight opacity-50 cursor-not-allowed transition-opacity" disabled>
+                            Test Gas<br>@ Anode (+)
+                        </button>
+                        <button id="btn-test-cathode" class="control-btn flex-1 bg-orange-100 hover:bg-orange-200 text-orange-800 border border-orange-300 p-2 rounded-lg font-medium shadow-sm flex items-center justify-center text-[10px] sm:text-xs text-center leading-tight opacity-50 cursor-not-allowed transition-opacity" disabled>
+                            Test Gas<br>@ Cathode (-)
+                        </button>
+                        <button id="btn-ui" class="control-btn flex-1 bg-indigo-100 hover:bg-indigo-200 text-indigo-800 border border-indigo-300 p-2 rounded-lg font-medium shadow-sm flex items-center justify-center gap-1 text-[10px] sm:text-xs text-center leading-tight disabled:opacity-50 disabled:cursor-not-allowed">
+                            <!-- Chemical Bottle Icon with green solution -->
+                            <svg width="18" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="flex-shrink-0">
+                                <path d="M10 2H14V5H10V2Z" fill="#64748b"/>
+                                <path d="M14 5L18 11V20C18 21.1046 17.1046 22 16 22H8C6.89543 22 6 21.1046 6 20V11L10 5V2H14V5Z" stroke="#475569" stroke-width="2"/>
+                                <!-- Green Solution inside -->
+                                <path d="M7 14H17V20C17 20.5523 16.5523 21 16 21H8C7.44772 21 7 20.5523 7 20V14Z" fill="#22c55e"/>
+                            </svg>
+                            Add Universal<br>Indicator
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Science Concept Panel -->
+            <div class="bg-white p-5 rounded-xl shadow-lg border-t-4 border-blue-500 flex-grow flex flex-col min-h-[250px]">
+                <h2 class="text-xl font-bold text-slate-800 mb-2 border-b pb-2 flex justify-between items-center">
+                    Chemical Reactions
+                    <span id="status-badge" class="text-xs bg-slate-200 text-slate-600 px-2 py-1 rounded-full uppercase tracking-wide">Circuit Open</span>
+                </h2>
+                
+                <div id="explanation-content" class="text-slate-700 text-sm leading-relaxed overflow-y-auto flex-grow pr-2 space-y-3">
+                    <!-- Dynamic content inserted here by JS -->
+                </div>
+            </div>
+            
+        </div>
+    </main>
+
+    <script>
+        // --- State Management ---
+        const state = {
+            scenario: 'solid', // solid, dilute, conc
+            powerOn: false,
+            uiAdded: false,
+            uiProgress: 0.0,
+            speedMultiplier: 1.0,
+            ions: [],
+            electrons: [],
+            bubbles: []
+        };
+
+        // --- Canvas Setup ---
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+        let animationFrameId;
+        
+        let cWidth = 0;
+        let cHeight = 0;
+
+        function resizeCanvas() {
+            const container = document.getElementById('canvas-container');
+            const rect = container.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+            canvas.style.width = `${rect.width}px`;
+            canvas.style.height = `${rect.height}px`;
+            cWidth = rect.width;
+            cHeight = rect.height;
+        }
+
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            initIons();
+        });
+
+        // --- Chemistry Data & Explanations ---
+        const contentData = {
+            solid: {
+                intro: "Notice the tightly packed grid! In **Solid NaCl**, the Na<sup>+</sup> and Cl<sup>-</sup> ions are held firmly in a giant ionic lattice. They are like passengers stuck in traffic—they cannot move.",
+                active: "Even though the battery is ON, **nothing happens**. The solid does not conduct electricity because there are no mobile ions.",
+                anodeGas: "none", cathodeGas: "none"
+            },
+            dilute: {
+                intro: "We've added water! Now we have Na<sup>+</sup>(aq), Cl<sup>-</sup>(aq), and neutral H<sub>2</sub>O(l) molecules. Turn on the power to see the water molecules ionise and the battery pull the ions!",
+                active: "**Reduction at Cathode (-)**: The negative terminal of the battery pushes electrons to the cathode, resulting in the positively charged cations (H<sup>+</sup> and Na<sup>+</sup>) to be attracted to the cathode for the gaining of electrons.<br><br>H<sup>+</sup> ions are selectively discharged over Na<sup>+</sup> ions, resulting in H<sup>+</sup> ions to be reduced.<br>$$2H^+(aq) + 2e^- \\rightarrow H_2(g)$$<br>**Oxidation at Anode (+)**: The positive terminal of the battery pulls electrons from the anode, resulting in the negatively charged anions (OH<sup>-</sup> and Cl<sup>-</sup>) to be attracted to the anode for the losing of electrons.<br><br>OH<sup>-</sup> ions are selectively discharged over Cl<sup>-</sup> ions, resulting in OH<sup>-</sup> ions to be oxidised.<br>$$4OH^-(aq) \\rightarrow 2H_2O(l) + O_2(g) + 4e^-$$",
+                anodeGas: "O2", cathodeGas: "H2"
+            },
+            conc: {
+                intro: "This is Concentrated Brine! There is a huge crowd of Na<sup>+</sup>(aq) and Cl<sup>-</sup>(aq) ions, and some neutral H<sub>2</sub>O(l). What will happen when we turn on the battery?",
+                active: "**Reduction at Cathode (-)**: The negative terminal of the battery pushes electrons to the cathode, resulting in the positively charged cations (H<sup>+</sup> and Na<sup>+</sup>) to be attracted to the cathode for the gaining of electrons.<br><br>H<sup>+</sup> ions are selectively discharged over Na<sup>+</sup> ions, resulting in H<sup>+</sup> ions to be reduced.<br>$$2H^+(aq) + 2e^- \\rightarrow H_2(g)$$<br>**Oxidation at Anode (+)**: The positive terminal of the battery pulls electrons from the anode, resulting in the negatively charged anions (OH<sup>-</sup> and Cl<sup>-</sup>) to be attracted to the anode for the losing of electrons.<br><br>Because the concentration of Cl<sup>-</sup> ions is greater than OH<sup>-</sup> ions, Cl<sup>-</sup> ions are selectively discharged over OH<sup>-</sup> ions instead, resulting in Cl<sup>-</sup> ions to be oxidised.<br><br>In determining the selective discharge of anions, only concentrated Group 17 (halide) ions can be selectively discharged over OH<sup>-</sup> ions.<br>$$2Cl^-(aq) \\rightarrow Cl_2(g) + 2e^-$$<br>*Note: Na<sup>+</sup>(aq) and OH<sup>-</sup>(aq) are left behind, forming aqueous NaOH.*",
+                anodeGas: "Cl2", cathodeGas: "H2"
+            }
+        };
+
+        function updateExplanationPanel() {
+            const panel = document.getElementById('explanation-content');
+            const data = contentData[state.scenario];
+            
+            let html = `<p>${data.intro}</p>`;
+            
+            if (state.powerOn) {
+                html += `<div class="mt-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
+                    <p class="font-bold text-blue-800 mb-1">Power ON: Electron Flow</p>
+                    ${data.active}
+                </div>`;
+
+                if (state.uiAdded) {
+                    if (state.scenario === 'dilute') {
+                        html += `<p class="mt-2 text-purple-700 bg-purple-50 p-2 rounded text-xs border border-purple-200"><strong>UI Magic:</strong> Localised pH changes! Near the cathode, loss of H<sup>+</sup> leaves excess OH<sup>-</sup> (turns purple/alkaline). Near the anode, loss of OH<sup>-</sup> leaves excess H<sup>+</sup> (turns red/acidic).</p>`;
+                    } else if (state.scenario === 'conc') {
+                        html += `<p class="mt-2 text-purple-700 bg-purple-50 p-2 rounded text-xs border border-purple-200"><strong>UI Magic:</strong> As H<sup>+</sup>(aq) and Cl<sup>-</sup>(aq) leave as gases, Na<sup>+</sup>(aq) and OH<sup>-</sup>(aq) remain. The solution near the cathode becomes a strong alkali (NaOH), turning the Universal Indicator dark purple!</p>`;
+                    }
+                }
+            } else {
+                 html += `<div class="mt-4 p-3 bg-slate-50 text-slate-500 rounded-lg border border-slate-200 italic text-center">
+                    Turn on the power source to observe electrolysis.
+                </div>`;
+            }
+
+            panel.innerHTML = html;
+            
+            renderMathInElement(panel, {
+                delimiters: [ {left: '$$', right: '$$', display: true} ],
+                throwOnError : false
+            });
+            
+            const badge = document.getElementById('status-badge');
+            if (state.powerOn) {
+                badge.textContent = "Circuit Closed (Active)";
+                badge.className = "text-xs bg-green-200 text-green-800 px-2 py-1 rounded-full uppercase tracking-wide font-bold animate-pulse";
+            } else {
+                badge.textContent = "Circuit Open";
+                badge.className = "text-xs bg-slate-200 text-slate-600 px-2 py-1 rounded-full uppercase tracking-wide";
+            }
+        }
+
+        // --- Canvas Drawing Logic ---
+        const colors = {
+            Na: '#800000',  // Maroon
+            Cl: '#ca8a04',  // Dark Yellow (Tailwind yellow-600)
+            H: '#ef4444',   // Red
+            OH: '#9333ea',  // Purple
+            H2O: '#7dd3fc', // Light sky blue
+            liquidBase: 'rgba(240, 249, 255, 0.8)',
+            liquidUI_Neutral: 'rgba(34, 197, 94, 0.5)', // Green
+            liquidUI_Alk: 'rgba(168, 85, 247, 0.6)', // Purple
+            liquidUI_Acid: 'rgba(239, 68, 68, 0.5)', // Red
+        };
+
+        function spawnSingleExcessIon(type) {
+            if(!cWidth) return;
+            const elWidth = 30;
+            const cathodeX = cWidth * 0.7 - elWidth/2;
+            const anodeX = cWidth * 0.3 - elWidth/2;
+            const liquidTop = cHeight * 0.45;
+            const liquidBottom = cHeight * 0.9;
+
+            if (type === 'OH') {
+                state.ions.push({
+                    x: cathodeX + elWidth + Math.random() * 50,
+                    y: liquidTop + 20 + Math.random() * (liquidBottom - liquidTop - 40),
+                    type: 'OH',
+                    radius: 9,
+                    vx: (Math.random()-0.5)*0.5,
+                    vy: (Math.random()-0.5)*0.5,
+                    discharged: false,
+                    isExcess: true,
+                    zone: 'cathode'
+                });
+            } else if (type === 'H') {
+                state.ions.push({
+                    x: anodeX - 50 + Math.random() * 50,
+                    y: liquidTop + 20 + Math.random() * (liquidBottom - liquidTop - 40),
+                    type: 'H',
+                    radius: 9,
+                    vx: (Math.random()-0.5)*0.5,
+                    vy: (Math.random()-0.5)*0.5,
+                    discharged: false,
+                    isExcess: true,
+                    zone: 'anode'
+                });
+            }
+        }
+
+        function initIons() {
+            state.ions = [];
+            state.uiProgress = 0;
+            if(!cWidth) return;
+            const elWidth = 30;
+            const anodeX = cWidth * 0.3 - elWidth/2;
+            const cathodeX = cWidth * 0.7 - elWidth/2;
+            const liquidTop = cHeight * 0.45;
+            
+            if (state.scenario === 'solid') {
+                const gridStartX = anodeX;
+                const gridEndX = cathodeX + elWidth;
+                const gridWidth = gridEndX - gridStartX;
+                const spacingXY = 22; 
+                
+                const numCols = Math.floor(gridWidth / spacingXY);
+                const numRows = 5;
+                const actualSpacingX = gridWidth / Math.max(1, (numCols - 1));
+                
+                const gridStartY = cHeight * 0.8 - (numRows * spacingXY);
+
+                for (let row = 0; row < numRows; row++) {
+                    for (let col = 0; col < numCols; col++) {
+                        const type = (row + col) % 2 === 0 ? 'Na' : 'Cl';
+                        state.ions.push({
+                            x: gridStartX + col * actualSpacingX,
+                            y: gridStartY + row * spacingXY,
+                            baseX: gridStartX + col * actualSpacingX,
+                            baseY: gridStartY + row * spacingXY,
+                            type: type,
+                            radius: 11,
+                            vx: 0, vy: 0,
+                            isExcess: false
+                        });
+                    }
+                }
+            } else {
+                // Aqueous
+                let counts = {};
+                if (state.scenario === 'dilute') {
+                    counts = { Na: 12, Cl: 12, H2O: 24 };
+                } else if (state.scenario === 'conc') {
+                    counts = { Na: 30, Cl: 30, H2O: 10 };
+                }
+
+                for (let type in counts) {
+                    let count = counts[type];
+                    
+                    if (state.powerOn && type === 'H2O') {
+                        for (let i = 0; i < count; i++) {
+                            let basex = (cWidth * 0.1) + Math.random() * (cWidth * 0.8);
+                            let basey = liquidTop + 10 + Math.random() * (cHeight - liquidTop - 20);
+                            state.ions.push({ x: basex, y: basey, type: 'H', radius: 9, vx: (Math.random() - 0.5), vy: (Math.random() - 0.5), discharged: false, isExcess: false });
+                            state.ions.push({ x: basex, y: basey, type: 'OH', radius: 9, vx: (Math.random() - 0.5), vy: (Math.random() - 0.5), discharged: false, isExcess: false });
+                        }
+                    } else {
+                        for (let i = 0; i < count; i++) {
+                            state.ions.push({
+                                x: (cWidth * 0.1) + Math.random() * (cWidth * 0.8),
+                                y: liquidTop + 10 + Math.random() * (cHeight - liquidTop - 20),
+                                type: type,
+                                radius: type === 'H2O' ? 10 : 9,
+                                vx: (Math.random() - 0.5) * 1,
+                                vy: (Math.random() - 0.5) * 1,
+                                discharged: false,
+                                isExcess: false
+                            });
+                        }
+                    }
+                }
+            }
+        }
+
+        function createBubble(x, y, gasType) {
+            let color = 'rgba(255,255,255,0.8)';
+            if (gasType === 'Cl2') color = 'rgba(163, 230, 53, 0.6)';
+            
+            state.bubbles.push({
+                x: x + (Math.random() - 0.5) * 15,
+                y: y,
+                radius: 2 + Math.random() * 4,
+                speed: 1 + Math.random() * 1.5,
+                color: color
+            });
+        }
+
+        function spawnElectron(pathSegments) {
+            state.electrons.push({
+                x: pathSegments[0].x,
+                y: pathSegments[0].y,
+                path: pathSegments,
+                currentSeg: 1, 
+                speed: 2.5,
+                finished: false
+            });
+        }
+
+        function moveElectron(e, speedMult) {
+            if (e.finished) return;
+            let target = e.path[e.currentSeg];
+            let dx = target.x - e.x;
+            let dy = target.y - e.y;
+            let dist = Math.sqrt(dx*dx + dy*dy);
+            let moveDist = e.speed * speedMult;
+            
+            if (dist <= moveDist) {
+                e.x = target.x;
+                e.y = target.y;
+                e.currentSeg++;
+                if (e.currentSeg >= e.path.length) {
+                    e.finished = true;
+                }
+            } else {
+                e.x += (dx / dist) * moveDist;
+                e.y += (dy / dist) * moveDist;
+            }
+        }
+
+        function draw() {
+            if(!cWidth) return;
+            const cw = cWidth;
+            const ch = cHeight;
+            ctx.clearRect(0, 0, cw, ch);
+
+            const elWidth = 30;
+            const anodeX = cw * 0.3 - elWidth/2;
+            const cathodeX = cw * 0.7 - elWidth/2;
+            const elY = ch * 0.35;
+            const elHeight = ch * 0.5;
+
+            // 1. Draw Background / Beaker
+            const beakerWidth = cw * 0.8;
+            const beakerHeight = ch * 0.65;
+            const bx = cw * 0.1;
+            const by = ch * 0.25;
+            const liquidTopY = ch * 0.45;
+            
+            if (state.scenario !== 'solid') {
+                ctx.beginPath();
+                ctx.rect(bx, liquidTopY, beakerWidth, ch * 0.45);
+                
+                let liqColor = colors.liquidBase;
+                
+                if (state.uiAdded) {
+                    if (!state.powerOn || state.uiProgress === 0) {
+                        // UI added, power off -> Green throughout
+                        ctx.fillStyle = colors.liquidUI_Neutral;
+                        ctx.fill();
+                        liqColor = 'transparent';
+                    } else {
+                        // UI added, power on -> Gradual Gradients based on pH progress
+                        
+                        // Solid green base layer first
+                        ctx.fillStyle = colors.liquidUI_Neutral;
+                        ctx.fill();
+
+                        // Gradient fade-in layer
+                        ctx.globalAlpha = state.uiProgress;
+                        if (state.scenario === 'dilute') {
+                            const grd = ctx.createLinearGradient(bx, 0, bx + beakerWidth, 0);
+                            grd.addColorStop(0.1, colors.liquidUI_Acid);
+                            grd.addColorStop(0.5, colors.liquidUI_Neutral);
+                            grd.addColorStop(0.9, colors.liquidUI_Alk);
+                            ctx.fillStyle = grd;
+                            ctx.fill();
+                        } else if (state.scenario === 'conc') {
+                            const grd = ctx.createLinearGradient(bx, 0, bx + beakerWidth, 0);
+                            grd.addColorStop(0, colors.liquidUI_Neutral);
+                            grd.addColorStop(0.6, colors.liquidUI_Neutral);
+                            grd.addColorStop(0.9, colors.liquidUI_Alk);
+                            ctx.fillStyle = grd;
+                            ctx.fill();
+                        }
+                        ctx.globalAlpha = 1.0;
+                        liqColor = 'transparent'; 
+                    }
+                }
+                
+                if(liqColor !== 'transparent') {
+                    ctx.fillStyle = liqColor;
+                    ctx.fill();
+                }
+                
+                // Electrolyte Liquid Line
+                ctx.beginPath();
+                ctx.moveTo(bx, liquidTopY);
+                ctx.lineTo(bx + beakerWidth, liquidTopY);
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+            }
+
+            // Beaker Outline
+            ctx.beginPath();
+            ctx.moveTo(bx, by);
+            ctx.lineTo(bx, by + beakerHeight);
+            ctx.lineTo(bx + beakerWidth, by + beakerHeight);
+            ctx.lineTo(bx + beakerWidth, by);
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            // 2. Draw Electrodes & Polarity
+            ctx.fillStyle = '#64748b';
+            ctx.fillRect(anodeX, elY, elWidth, elHeight); // Anode (+)
+            ctx.fillRect(cathodeX, elY, elWidth, elHeight); // Cathode (-)
+            
+            // Polarity Signs ON the Electrodes
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.font = 'bold 28px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('+', anodeX + elWidth/2, elY + elHeight * 0.3);
+            ctx.fillText('-', cathodeX + elWidth/2, elY + elHeight * 0.3);
+
+            // Horizontal Electrode Labels
+            ctx.fillStyle = '#334155';
+            ctx.font = 'bold 10px sans-serif';
+            
+            // Anode Label
+            ctx.beginPath();
+            ctx.moveTo(anodeX, elY + elHeight * 0.8);
+            ctx.lineTo(anodeX - 15, elY + elHeight * 0.8);
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = '#64748b';
+            ctx.stroke();
+            ctx.textAlign = 'right';
+            ctx.fillText("Graphite Anode (+)", anodeX - 20, elY + elHeight * 0.8);
+
+            // Cathode Label
+            ctx.beginPath();
+            ctx.moveTo(cathodeX + elWidth, elY + elHeight * 0.8);
+            ctx.lineTo(cathodeX + elWidth + 15, elY + elHeight * 0.8);
+            ctx.stroke();
+            ctx.textAlign = 'left';
+            ctx.fillText("Graphite Cathode (-)", cathodeX + elWidth + 20, elY + elHeight * 0.8);
+
+            // 3. Draw Circuit & Battery Symbol
+            const batY = ch * 0.12;
+            const batCenterX = cw/2;
+            
+            const anodeCenterX = anodeX + elWidth/2;
+            const swLeft = batCenterX - 65;
+            const swRight = batCenterX - 35;
+            
+            ctx.beginPath();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#1e293b';
+            
+            // Wire: Anode to Switch Left
+            ctx.moveTo(anodeCenterX, elY);
+            ctx.lineTo(anodeCenterX, batY);
+            ctx.lineTo(swLeft, batY);
+            ctx.stroke();
+
+            // Switch Terminals
+            ctx.beginPath();
+            ctx.arc(swLeft, batY, 3, 0, Math.PI * 2);
+            ctx.arc(swRight, batY, 3, 0, Math.PI * 2);
+            ctx.fillStyle = '#1e293b';
+            ctx.fill();
+
+            // Switch Lever
+            ctx.beginPath();
+            ctx.moveTo(swLeft, batY);
+            if (state.powerOn) {
+                ctx.lineTo(swRight, batY); // Closed
+            } else {
+                ctx.lineTo(swRight - 8, batY - 12); // Open
+            }
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            // Wire: Switch Right to Battery
+            ctx.beginPath();
+            ctx.moveTo(swRight, batY);
+            ctx.lineTo(batCenterX - 20, batY);
+            ctx.stroke();
+
+            // Battery Symbol Enhanced
+            ctx.beginPath();
+            ctx.moveTo(batCenterX - 20, batY - 15); ctx.lineTo(batCenterX - 20, batY + 15); // Long +
+            ctx.lineWidth = 2; ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(batCenterX - 8, batY - 8); ctx.lineTo(batCenterX - 8, batY + 8); // Short -
+            ctx.lineWidth = 5; ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(batCenterX - 8, batY); ctx.lineTo(batCenterX + 8, batY);
+            ctx.lineWidth = 2; ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(batCenterX + 8, batY - 15); ctx.lineTo(batCenterX + 8, batY + 15); // Long +
+            ctx.lineWidth = 2; ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(batCenterX + 20, batY - 8); ctx.lineTo(batCenterX + 20, batY + 8); // Short -
+            ctx.lineWidth = 5; ctx.stroke();
+
+            // Wire: Battery to Cathode
+            ctx.beginPath();
+            ctx.moveTo(batCenterX + 20, batY);
+            ctx.lineTo(cathodeX + elWidth/2, batY);
+            ctx.lineTo(cathodeX + elWidth/2, elY);
+            ctx.lineWidth = 3; ctx.stroke();
+
+            // Battery Polarity Labels (+ / -) clearly marked
+            ctx.fillStyle = '#ef4444'; // Red for Positive
+            ctx.font = 'bold 18px sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText('+', batCenterX - 25, batY - 15);
+            ctx.fillStyle = '#3b82f6'; // Blue for Negative
+            ctx.textAlign = 'left';
+            ctx.fillText('-', batCenterX + 25, batY - 15);
+            
+            ctx.fillStyle = '#1e293b';
+            ctx.font = 'bold 12px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('Battery', batCenterX, batY + 25);
+
+            // Gradual Excess UI Ions generation logic
+            if (state.powerOn && state.uiAdded && state.scenario !== 'solid') {
+                if (state.uiProgress < 1) {
+                    state.uiProgress += 0.003 * state.speedMultiplier;
+                    if (state.uiProgress > 1) state.uiProgress = 1;
+                    
+                    const targetOH = Math.floor(30 * state.uiProgress);
+                    const currentOH = state.ions.filter(i => i.isExcess && i.type === 'OH').length;
+                    for (let i = 0; i < targetOH - currentOH; i++) {
+                        spawnSingleExcessIon('OH');
+                    }
+
+                    if (state.scenario === 'dilute') {
+                        const targetH = Math.floor(30 * state.uiProgress);
+                        const currentH = state.ions.filter(i => i.isExcess && i.type === 'H').length;
+                        for (let i = 0; i < targetH - currentH; i++) {
+                            spawnSingleExcessIon('H');
+                        }
+                    }
+                }
+            } else if (!state.powerOn) {
+                state.uiProgress = 0;
+                // Remove excess ions progressively or instantly depending on requirement. Instantly is cleaner.
+                state.ions = state.ions.filter(i => !i.isExcess);
+            }
+
+
+            // 4. Electron Flow & Continuous Bubble Generation
+            if (state.powerOn && state.scenario !== 'solid') {
+                // Electrons flow deeply INTO the electrodes
+                if (Math.random() > 0.9 / state.speedMultiplier) {
+                    spawnElectron([
+                        {x: anodeX + elWidth/2, y: elY + elHeight * 0.9}, // Starts deep at anode
+                        {x: anodeX + elWidth/2, y: elY},
+                        {x: anodeX + elWidth/2, y: batY},
+                        {x: batCenterX - 20, y: batY}
+                    ]);
+                    spawnElectron([
+                        {x: batCenterX + 20, y: batY},
+                        {x: cathodeX + elWidth/2, y: batY},
+                        {x: cathodeX + elWidth/2, y: elY},
+                        {x: cathodeX + elWidth/2, y: elY + elHeight * 0.9} // Ends deep at cathode
+                    ]);
+                }
+
+                ctx.fillStyle = '#fde047'; 
+                for (let i = state.electrons.length - 1; i >= 0; i--) {
+                    let e = state.electrons[i];
+                    moveElectron(e, state.speedMultiplier);
+                    if (e.finished) {
+                        state.electrons.splice(i, 1);
+                        continue;
+                    }
+                    ctx.beginPath();
+                    ctx.arc(e.x, e.y, 4, 0, Math.PI * 2);
+                    ctx.shadowBlur = 5;
+                    ctx.shadowColor = '#fde047';
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                }
+
+                // Continuous Gas Bubbles (independent of individual ion discharge)
+                if (Math.random() < 0.1 * state.speedMultiplier) {
+                    const subTop = Math.max(elY, liquidTopY);
+                    const subHeight = (elY + elHeight) - subTop;
+                    
+                    // Cathode bubbles (H2 is always produced here)
+                    createBubble(cathodeX + Math.random() * elWidth, subTop + Math.random() * subHeight, 'H2');
+                    
+                    // Anode bubbles
+                    if (state.scenario === 'dilute') {
+                        createBubble(anodeX + Math.random() * elWidth, subTop + Math.random() * subHeight, 'O2');
+                    } else if (state.scenario === 'conc') {
+                        createBubble(anodeX + Math.random() * elWidth, subTop + Math.random() * subHeight, 'Cl2');
+                    }
+                }
+            } else {
+                state.electrons = [];
+            }
+
+            // 5. Update and Draw Ions
+            ctx.font = '10px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            for (let i = 0; i < state.ions.length; i++) {
+                let ion = state.ions[i];
+                if (ion.discharged) continue;
+
+                if (state.scenario === 'solid') {
+                    let jiggle = state.powerOn ? 0.5 : 1.5;
+                    ion.x = ion.baseX + (Math.random() - 0.5) * jiggle * state.speedMultiplier;
+                    if (!state.powerOn) ion.y = ion.baseY + (Math.random() - 0.5) * jiggle * state.speedMultiplier;
+                } else {
+                    if (ion.isExcess) {
+                        // Excess UI Ions gently float in their zones
+                        ion.vx += (Math.random() - 0.5) * 0.5 * state.speedMultiplier;
+                        ion.vy += (Math.random() - 0.5) * 0.5 * state.speedMultiplier;
+                        ion.vx *= 0.9; ion.vy *= 0.9;
+                        ion.x += ion.vx; ion.y += ion.vy;
+
+                        // Restrict boundaries
+                        if (ion.zone === 'cathode') {
+                            if (ion.x < cathodeX + elWidth) ion.x = cathodeX + elWidth;
+                            if (ion.x > bx + beakerWidth - 10) ion.x = bx + beakerWidth - 10;
+                        } else if (ion.zone === 'anode') {
+                            if (ion.x > anodeX) ion.x = anodeX;
+                            if (ion.x < bx + 10) ion.x = bx + 10;
+                        }
+                        if (ion.y < liquidTopY + 10) ion.y = liquidTopY + 10;
+                        if (ion.y > by + beakerHeight - 10) ion.y = by + beakerHeight - 10;
+                    } else if (state.powerOn) {
+                        const baseSpeed = 1.0 * state.speedMultiplier;
+                        
+                        // Movement forces towards electrodes
+                        if (ion.type === 'Na' || ion.type === 'H') {
+                            const dx = (cathodeX + elWidth/2) - ion.x;
+                            const dy = (elY + elHeight - 20) - ion.y;
+                            const dist = Math.sqrt(dx*dx + dy*dy);
+                            if (dist > 10) {
+                                ion.vx = (dx / dist) * baseSpeed + (Math.random()-0.5);
+                                ion.vy = (dy / dist) * baseSpeed + (Math.random()-0.5);
+                            }
+                        } else if (ion.type === 'Cl' || ion.type === 'OH') {
+                            const dx = (anodeX + elWidth/2) - ion.x;
+                            const dy = (elY + elHeight - 20) - ion.y;
+                            const dist = Math.sqrt(dx*dx + dy*dy);
+                            if (dist > 10) {
+                                ion.vx = (dx / dist) * baseSpeed + (Math.random()-0.5);
+                                ion.vy = (dy / dist) * baseSpeed + (Math.random()-0.5);
+                            }
+                        } else if (ion.type === 'H2O') {
+                            ion.vx *= 0.9; ion.vy *= 0.9;
+                        }
+
+                        // Check discharge with limit (leave 2 ions)
+                        const isNearCathode = ion.x > cathodeX - 10 && ion.x < cathodeX + elWidth + 10 && ion.y > elY;
+                        const isNearAnode = ion.x > anodeX - 10 && ion.x < anodeX + elWidth + 10 && ion.y > elY;
+
+                        if (ion.type === 'H' && isNearCathode) {
+                            let activeH = state.ions.filter(i => i.type === 'H' && !i.discharged && !i.isExcess).length;
+                            if (activeH > 2) ion.discharged = true;
+                            else { ion.vx = (Math.random() - 0.5)*2; ion.vy = (Math.random() - 0.5)*2; } // Bounce
+                        }
+                        if (state.scenario === 'dilute' && ion.type === 'OH' && isNearAnode) {
+                            let activeOH = state.ions.filter(i => i.type === 'OH' && !i.discharged && !i.isExcess).length;
+                            if (activeOH > 2) ion.discharged = true;
+                            else { ion.vx = (Math.random() - 0.5)*2; ion.vy = (Math.random() - 0.5)*2; }
+                        }
+                        if (state.scenario === 'conc' && ion.type === 'Cl' && isNearAnode) {
+                            let activeCl = state.ions.filter(i => i.type === 'Cl' && !i.discharged && !i.isExcess).length;
+                            if (activeCl > 2) ion.discharged = true;
+                            else { ion.vx = (Math.random() - 0.5)*2; ion.vy = (Math.random() - 0.5)*2; }
+                        }
+
+                        ion.x += ion.vx;
+                        ion.y += ion.vy;
+
+                        // General Boundaries for normal ions
+                        if (ion.x < bx + 10) ion.x = bx + 10;
+                        if (ion.x > bx + beakerWidth - 10) ion.x = bx + beakerWidth - 10;
+                        if (ion.y < liquidTopY + 10) ion.y = liquidTopY + 10;
+                        if (ion.y > by + beakerHeight - 10) ion.y = by + beakerHeight - 10;
+                    } else {
+                        // Power Off wander
+                        ion.vx += (Math.random() - 0.5) * 0.5 * state.speedMultiplier;
+                        ion.vy += (Math.random() - 0.5) * 0.5 * state.speedMultiplier;
+                        ion.vx *= 0.9;
+                        ion.vy *= 0.9;
+                        ion.x += ion.vx;
+                        ion.y += ion.vy;
+
+                        if (ion.x < bx + 10) ion.x = bx + 10;
+                        if (ion.x > bx + beakerWidth - 10) ion.x = bx + beakerWidth - 10;
+                        if (ion.y < liquidTopY + 10) ion.y = liquidTopY + 10;
+                        if (ion.y > by + beakerHeight - 10) ion.y = by + beakerHeight - 10;
+                    }
+                }
+
+                // Draw Ion/Molecule
+                ctx.beginPath();
+                ctx.arc(ion.x, ion.y, ion.radius, 0, Math.PI * 2);
+                ctx.fillStyle = colors[ion.type];
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+                ctx.stroke();
+                
+                // Draw Label with correct chemical notation
+                ctx.fillStyle = ion.type === 'H2O' ? '#0f172a' : 'white';
+                let label = ion.type;
+                if(label === 'Na') label = 'Na⁺';
+                else if (label === 'Cl') label = 'Cl⁻';
+                else if (label === 'H') label = 'H⁺';
+                else if (label === 'OH') label = 'OH⁻';
+                else if (label === 'H2O') label = 'H₂O';
+
+                if(ion.type === 'H2O') ctx.font = '8px sans-serif';
+                else ctx.font = '10px sans-serif';
+
+                ctx.fillText(label, ion.x, ion.y);
+            }
+
+            // 7. Draw Bubbles
+            for (let i = state.bubbles.length - 1; i >= 0; i--) {
+                let b = state.bubbles[i];
+                b.y -= b.speed * state.speedMultiplier;
+                b.x += Math.sin(b.y * 0.1) * 1 * state.speedMultiplier;
+                
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, b.radius, 0, Math.PI*2);
+                ctx.fillStyle = b.color;
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(0,0,0,0.1)';
+                ctx.stroke();
+
+                if (b.y < liquidTopY) {
+                    state.bubbles.splice(i, 1);
+                }
+            }
+
+            animationFrameId = requestAnimationFrame(draw);
+        }
+
+        // --- Interaction Logic ---
+        document.addEventListener('DOMContentLoaded', () => {
+            resizeCanvas();
+            setTimeout(initIons, 100); 
+            updateExplanationPanel();
+            draw();
+
+            const selectScenario = document.getElementById('scenario-select');
+            const toggleContainer = document.getElementById('power-toggle');
+            const toggleOff = document.getElementById('toggle-off');
+            const toggleOn = document.getElementById('toggle-on');
+            const speedSlider = document.getElementById('speed-slider');
+            
+            const btnUI = document.getElementById('btn-ui');
+            const btnReset = document.getElementById('btn-reset');
+            const btnTestAnode = document.getElementById('btn-test-anode');
+            const btnTestCathode = document.getElementById('btn-test-cathode');
+
+            function updatePowerUI() {
+                if (state.powerOn) {
+                    toggleOn.classList.replace('inactive', 'active');
+                    toggleOff.classList.replace('active', 'inactive');
+                    if(state.scenario !== 'solid') {
+                        btnTestAnode.disabled = false; btnTestAnode.classList.remove('opacity-50', 'cursor-not-allowed');
+                        btnTestCathode.disabled = false; btnTestCathode.classList.remove('opacity-50', 'cursor-not-allowed');
+                    }
+                } else {
+                    toggleOff.classList.replace('inactive', 'active');
+                    toggleOn.classList.replace('active', 'inactive');
+                    btnTestAnode.disabled = true; btnTestAnode.classList.add('opacity-50', 'cursor-not-allowed');
+                    btnTestCathode.disabled = true; btnTestCathode.classList.add('opacity-50', 'cursor-not-allowed');
+                }
+                updateExplanationPanel();
+            }
+
+            // Power Toggle Logic with H2O <-> H+/OH- transform
+            toggleContainer.addEventListener('click', (e) => {
+                const rect = toggleContainer.getBoundingClientRect();
+                const clickX = e.clientX - rect.left;
+                const turnOn = clickX > rect.width / 2;
+                
+                if (turnOn !== state.powerOn) {
+                    state.powerOn = turnOn;
+                    
+                    if (state.scenario !== 'solid') {
+                        if (state.powerOn) {
+                            // Turn ON: H2O splits into H+ and OH-
+                            let newIons = [];
+                            state.ions.forEach(ion => {
+                                if (ion.type === 'H2O') {
+                                    newIons.push({...ion, type: 'H', radius: 9, vx: (Math.random()-0.5)*2});
+                                    newIons.push({...ion, type: 'OH', radius: 9, vx: (Math.random()-0.5)*2});
+                                } else {
+                                    newIons.push(ion);
+                                }
+                            });
+                            state.ions = newIons;
+                            
+                            // Let the continuous draw loop handle the gradual uiProgress increment
+
+                        } else {
+                            // Turn OFF: reset ions completely to baseline aqueous
+                            initIons();
+                        }
+                    }
+                    updatePowerUI();
+                }
+            });
+
+            selectScenario.addEventListener('change', (e) => {
+                state.scenario = e.target.value;
+                state.powerOn = false;
+                state.uiAdded = false;
+                state.uiProgress = 0;
+                state.electrons = [];
+                state.bubbles = [];
+                updatePowerUI();
+                btnUI.disabled = (state.scenario === 'solid');
+                initIons();
+                updateExplanationPanel();
+            });
+
+            speedSlider.addEventListener('input', (e) => {
+                state.speedMultiplier = parseFloat(e.target.value);
+            });
+
+            btnUI.addEventListener('click', () => {
+                if(state.scenario === 'solid') return;
+                state.uiAdded = true;
+                btnUI.disabled = true;
+                updateExplanationPanel();
+            });
+
+            btnReset.addEventListener('click', () => {
+                state.powerOn = false;
+                state.uiAdded = false;
+                state.uiProgress = 0;
+                state.electrons = [];
+                state.bubbles = [];
+                updatePowerUI();
+                btnUI.disabled = (state.scenario === 'solid');
+                initIons();
+                updateExplanationPanel();
+            });
+
+            // Advanced Gas Tests Animations
+            btnTestCathode.addEventListener('click', () => {
+                if(!state.powerOn || contentData[state.scenario].cathodeGas !== 'H2') return;
+                
+                const testH2 = document.getElementById('test-h2');
+                const flameH2 = document.getElementById('h2-flame');
+                const popH2 = document.getElementById('h2-pop');
+
+                const elWidth = 30;
+                const cathodeX = cWidth * 0.7 - elWidth/2;
+                
+                // --- STRICT TOP-DOWN POSITIONING LOGIC ---
+                const exactLiquidTopY = cHeight * 0.45;
+                const targetY = exactLiquidTopY - 38; // Exactly 1cm (38px) above liquid line
+                
+                testH2.style.left = (cathodeX - 35) + 'px'; 
+                testH2.style.top = (targetY - 96) + 'px'; // 96px is height of h-24 stick
+                testH2.style.bottom = 'auto'; // Remove any conflicting bottom rules
+
+                testH2.classList.remove('hidden');
+                
+                // Reset initial animation state
+                testH2.style.opacity = '0';
+                testH2.style.transform = 'translateY(-20px) rotate(-15deg)';
+                flameH2.style.display = 'block';
+                popH2.style.display = 'none';
+
+                // Sequence
+                setTimeout(() => { 
+                    testH2.style.opacity = '1'; 
+                    testH2.style.transform = 'translateY(0px) rotate(-15deg)'; 
+                }, 50);
+                setTimeout(() => { 
+                    flameH2.style.display = 'none'; 
+                    popH2.style.display = 'block'; 
+                }, 1500); // Wait, then POP
+                setTimeout(() => { testH2.style.opacity = '0'; }, 3000); // Fade out
+                setTimeout(() => { testH2.classList.add('hidden'); }, 3500);
+            });
+
+            btnTestAnode.addEventListener('click', () => {
+                if(!state.powerOn) return;
+                const gas = contentData[state.scenario].anodeGas;
+                
+                const elWidth = 30;
+                const anodeX = cWidth * 0.3 - elWidth/2;
+                const rightOfAnodeX = anodeX + elWidth + 5;
+                
+                // --- STRICT TOP-DOWN POSITIONING LOGIC ---
+                const exactLiquidTopY = cHeight * 0.45;
+                const targetY = exactLiquidTopY - 38; // Exactly 1cm (38px) above liquid line
+
+                if (gas === 'O2') {
+                    const testO2 = document.getElementById('test-o2');
+                    const emberO2 = document.getElementById('o2-ember');
+                    const flameO2 = document.getElementById('o2-flame');
+
+                    testO2.style.left = (rightOfAnodeX + 38) + 'px';
+                    testO2.style.top = (targetY - 96) + 'px'; // 96px is height of h-24 stick
+                    testO2.style.bottom = 'auto'; // Remove any conflicting bottom rules
+                    
+                    testO2.classList.remove('hidden');
+
+                    // Reset
+                    testO2.style.opacity = '0';
+                    testO2.style.transform = 'translateY(-20px) rotate(15deg)';
+                    emberO2.className = "absolute -bottom-1 -left-0.5 w-2.5 h-2.5 bg-red-800 rounded-full transition-colors duration-1000";
+                    flameO2.style.opacity = '0';
+                    flameO2.style.transform = 'scale(0.5)';
+
+                    setTimeout(() => { 
+                        testO2.style.opacity = '1'; 
+                        testO2.style.transform = 'translateY(0px) rotate(15deg)'; 
+                    }, 50);
+                    // Glowing gets brighter
+                    setTimeout(() => { 
+                        emberO2.classList.replace('bg-red-800', 'bg-orange-400'); 
+                        emberO2.style.boxShadow = "0 0 10px #facc15";
+                    }, 1000);
+                    // Rekindles
+                    setTimeout(() => { 
+                        flameO2.style.opacity = '1'; 
+                        flameO2.style.transform = 'scale(1)'; 
+                    }, 1800);
+                    
+                    setTimeout(() => { testO2.style.opacity = '0'; }, 3500);
+                    setTimeout(() => { 
+                        testO2.classList.add('hidden'); 
+                        emberO2.style.boxShadow = "none";
+                    }, 4000);
+
+                } else if (gas === 'Cl2') {
+                    const testCl2 = document.getElementById('test-cl2');
+                    const moistCl2 = document.getElementById('cl2-moist');
+
+                    testCl2.style.left = rightOfAnodeX + 'px';
+                    testCl2.style.top = (targetY - 80) + 'px'; // 80px is height of h-20 litmus paper
+                    testCl2.style.bottom = 'auto'; // Remove any conflicting bottom rules
+
+                    testCl2.classList.remove('hidden');
+
+                    testCl2.style.opacity = '0';
+                    testCl2.style.transform = 'translateY(-30px)';
+                    moistCl2.className = "w-full h-1/3 bg-blue-600 transition-colors duration-[1500ms]";
+
+                    setTimeout(() => { 
+                        testCl2.style.opacity = '1'; 
+                        testCl2.style.transform = 'translateY(0px)'; // move to precise target
+                    }, 50);
+                    
+                    // Turn Red
+                    setTimeout(() => { moistCl2.classList.replace('bg-blue-600', 'bg-red-500'); }, 1000);
+                    // Turn Bleached (White)
+                    setTimeout(() => { moistCl2.classList.replace('bg-red-500', 'bg-white'); }, 2500);
+                    
+                    setTimeout(() => { testCl2.style.opacity = '0'; }, 4500);
+                    setTimeout(() => { testCl2.classList.add('hidden'); }, 5000);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
